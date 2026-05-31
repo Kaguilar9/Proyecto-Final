@@ -1,0 +1,191 @@
+#pragma once
+
+#include "ConexionBD.h"
+#include <iostream>
+#include <string>
+
+using namespace std;
+
+class Producto {
+private:
+    int id_producto;
+    string producto;
+    int id_marca;
+    string descripcion;
+    string imagen;
+    double precio_costo;
+    double precio_venta;
+    int existencia;
+    string fecha_ingreso;
+
+public:
+    Producto() {
+        id_producto = 0;
+        producto = "";
+        id_marca = 0;
+        descripcion = "";
+        imagen = "";
+        precio_costo = 0;
+        precio_venta = 0;
+        existencia = 0;
+        fecha_ingreso = "";
+    }
+
+    Producto(int id, string prod, int marca, string desc, string img, double costo, double venta, int stock, string fecha) {
+        id_producto = id;
+        producto = prod;
+        id_marca = marca;
+        descripcion = desc;
+        imagen = img;
+        precio_costo = costo;
+        precio_venta = venta;
+        existencia = stock;
+        fecha_ingreso = fecha;
+    }
+
+    void setIdProducto(int id) { id_producto = id; }
+    void setProducto(string prod) { producto = prod; }
+    void setNombre(string prod) { producto = prod; }
+    void setIdMarca(int marca) { id_marca = marca; }
+    void setDescripcion(string desc) { descripcion = desc; }
+    void setImagen(string img) { imagen = img; }
+    void setPrecioCosto(double costo) { precio_costo = costo; }
+    void setPrecioCompra(double costo) { precio_costo = costo; }
+    void setPrecioVenta(double venta) { precio_venta = venta; }
+    void setExistencia(int stock) { existencia = stock; }
+    void setFechaIngreso(string fecha) { fecha_ingreso = fecha; }
+
+    int getIdProducto() { return id_producto; }
+    string getProducto() { return producto; }
+    string getNombre() { return producto; }
+    int getIdMarca() { return id_marca; }
+    string getDescripcion() { return descripcion; }
+    string getImagen() { return imagen; }
+    double getPrecioCosto() { return precio_costo; }
+    double getPrecioCompra() { return precio_costo; }
+    double getPrecioVenta() { return precio_venta; }
+    int getExistencia() { return existencia; }
+    string getFechaIngreso() { return fecha_ingreso; }
+
+    void crear() {
+        int q_estado = 0;
+        ConexionBD cn = ConexionBD();
+        cn.abrir_conexion();
+
+        if (cn.getConector()) {
+            string valorFecha = fecha_ingreso.empty() ? "NOW()" : "'" + cn.escapar(fecha_ingreso) + "'";
+            string consulta = "INSERT INTO productos(producto,id_marca,descripcion,imagen,precio_costo,precio_venta,existencia,fecha_ingreso) VALUES ('" +
+                cn.escapar(producto) + "'," + to_string(id_marca) + ",'" +
+                cn.escapar(descripcion) + "','" + cn.escapar(imagen) + "'," +
+                to_string(precio_costo) + "," + to_string(precio_venta) + "," +
+                to_string(existencia) + "," + valorFecha + ");";
+            q_estado = mysql_query(cn.getConector(), consulta.c_str());
+
+            if (!q_estado) {
+                cout << "Producto ingresado exitosamente." << endl;
+            }
+            else {
+                cout << "Error al ingresar producto: " << mysql_error(cn.getConector()) << endl;
+            }
+        }
+        else {
+            cout << "Conexion fallida." << endl;
+        }
+
+        cn.cerrar_conexion();
+    }
+
+    void leer() {
+        int q_estado = 0;
+        MYSQL_ROW fila;
+        MYSQL_RES* resultado;
+        ConexionBD cn = ConexionBD();
+        cn.abrir_conexion();
+
+        if (cn.getConector()) {
+            string consulta =
+                "SELECT p.id_producto, p.producto, m.marca, p.descripcion, p.imagen, "
+                "p.precio_costo, p.precio_venta, p.existencia, p.fecha_ingreso "
+                "FROM productos p INNER JOIN marcas m ON p.id_marca=m.id_marca "
+                "ORDER BY p.id_producto;";
+            q_estado = mysql_query(cn.getConector(), consulta.c_str());
+
+            if (!q_estado) {
+                resultado = mysql_store_result(cn.getConector());
+                cout << "\n----- LISTADO DE PRODUCTOS -----" << endl;
+                cout << "ID | Producto | Marca | Descripcion | Imagen | Costo | Venta | Existencia | Fecha ingreso" << endl;
+
+                while ((fila = mysql_fetch_row(resultado))) {
+                    cout << fila[0] << " | " << fila[1] << " | " << fila[2] << " | "
+                        << fila[3] << " | " << fila[4] << " | Q" << fila[5] << " | Q"
+                        << fila[6] << " | " << fila[7] << " | " << (fila[8] ? fila[8] : "") << endl;
+                }
+
+                mysql_free_result(resultado);
+            }
+            else {
+                cout << "Error al consultar productos: " << mysql_error(cn.getConector()) << endl;
+            }
+        }
+        else {
+            cout << "Conexion fallida." << endl;
+        }
+
+        cn.cerrar_conexion();
+    }
+
+    void actualizar() {
+        int q_estado = 0;
+        ConexionBD cn = ConexionBD();
+        cn.abrir_conexion();
+
+        if (cn.getConector()) {
+            string valorFecha = fecha_ingreso.empty() ? "NOW()" : "'" + cn.escapar(fecha_ingreso) + "'";
+            string consulta = "UPDATE productos SET producto='" + cn.escapar(producto) +
+                "', id_marca=" + to_string(id_marca) +
+                ", descripcion='" + cn.escapar(descripcion) +
+                "', imagen='" + cn.escapar(imagen) +
+                "', precio_costo=" + to_string(precio_costo) +
+                ", precio_venta=" + to_string(precio_venta) +
+                ", existencia=" + to_string(existencia) +
+                ", fecha_ingreso=" + valorFecha +
+                " WHERE id_producto=" + to_string(id_producto) + ";";
+            q_estado = mysql_query(cn.getConector(), consulta.c_str());
+
+            if (!q_estado) {
+                cout << "Producto actualizado exitosamente." << endl;
+            }
+            else {
+                cout << "Error al actualizar producto: " << mysql_error(cn.getConector()) << endl;
+            }
+        }
+        else {
+            cout << "Conexion fallida." << endl;
+        }
+
+        cn.cerrar_conexion();
+    }
+
+    void borrar() {
+        int q_estado = 0;
+        ConexionBD cn = ConexionBD();
+        cn.abrir_conexion();
+
+        if (cn.getConector()) {
+            string consulta = "DELETE FROM productos WHERE id_producto=" + to_string(id_producto) + ";";
+            q_estado = mysql_query(cn.getConector(), consulta.c_str());
+
+            if (!q_estado) {
+                cout << "Producto eliminado exitosamente." << endl;
+            }
+            else {
+                cout << "Error al eliminar producto: " << mysql_error(cn.getConector()) << endl;
+            }
+        }
+        else {
+            cout << "Conexion fallida." << endl;
+        }
+
+        cn.cerrar_conexion();
+    }
+};
